@@ -1,0 +1,25 @@
+{
+  "build": 1,
+  "results": [
+    {
+      "test": "test_valid_login",
+      "status": "passed"
+    },
+    {
+      "test": "test_invalid_password",
+      "status": "passed"
+    },
+    {
+      "test": "test_empty_username",
+      "status": "passed"
+    },
+    {
+      "test": "test_locked_out_user",
+      "status": "passed"
+    },
+    {
+      "test": "test_products_load",
+      "status": "passed"
+    }
+  ]
+}

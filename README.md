@@ -151,7 +151,7 @@ mindmap
       ex_01 - print + comments
       ex_02 - keywords + identifiers + variables
         Identifier rules cheat sheet
-        Dynamic typing + type&#40;&#41;
+        Dynamic typing and the type function
         BODMAS + max/min
       ex_03 - literals + data types
         Multi-line comments
@@ -697,8 +697,16 @@ mindmap
 │       ├── 002_Linear_Pipeline.py setup -> execute -> teardown
 │       ├── 003_Conditional_Edge.py  A router that picks the next node
 │       ├── 004_Loop_Retry.py      An edge pointing backwards, with a cap
-│       ├── Project_PW_FlakyFinder.py  The retry loop around REAL Playwright
-│       └── tests/test_login.py    Two live tests: one passes, one always fails
+│   │   ├── Project_PW_FlakyFinder.py  The retry loop around REAL Playwright
+│   │   └── tests/test_login.py    Two live tests: one passes, one always fails
+│   └── recap/                     The seven ideas, re-taught in miniature
+│       ├── 01-07_*.py             Graph -> pipeline -> branch -> loop ->
+│       │                          memory -> human-in-loop -> LLM node
+│       ├── Project_FlakyTestFinder_MIN.py   Two JSON builds in, a verdict out
+│       ├── Project_FlakyTestFinderFinal.py  + real Playwright, Groq, quarantine
+│       ├── pw_tests/test_login.py 5 live TTACart login tests, 1 planted flaky
+│       ├── run_build.py           pytest -> builds/build_N.json
+│       └── ts/                    The same graph in TypeScript (LangGraph JS)
 │
 ├── Live_Task_AI_Testing/          Live class tasks and real-time projects
 │   ├── Task_23rd_May/             LLM research notes and local model comparison
@@ -896,11 +904,11 @@ Goal: prove RICE-POT can build production code, not just test cases.
 flowchart TD
     CFG[config.properties] --> CR[ConfigReader]
     CR --> BT[BaseTest]
-    BT -->|@BeforeMethod| D[ChromeDriver headless]
-    BT -->|@AfterMethod| Q[driver.quit]
+    BT -->|"@BeforeMethod"| D[ChromeDriver headless]
+    BT -->|"@AfterMethod"| Q[driver.quit]
     LP[LoginPage - POM + PageFactory] --> XP["@FindBy xpath only"]
     VT[ValidLoginTest] --> LP
-    IT[InvalidLoginTest + @DataProvider] --> LP
+    IT["InvalidLoginTest + @DataProvider"] --> LP
     VT -.extends.-> BT
     IT -.extends.-> BT
     SUITE[testng.xml] --> VT
@@ -3206,6 +3214,184 @@ Set `HEADED = True` (the default) to watch the browser, with `SLOW_MO_MS` to mak
 
 ---
 
+### Recap - the Minimal Flaky Test Finder
+
+**Concept:** `recap/Project_FlakyTestFinder_MIN.py` reads two build reports as plain JSON and labels every test **STABLE**, **FLAKY** or **BROKEN** by comparing the pair of statuses. No LLM, no browser automation to set up, about 70 lines.
+
+**Why:** A single red test tells you something broke, not *what kind* of broken. Comparing two builds is the cheapest signal that separates a bad test from a bad app.
+
+**Q&A - why use this?**
+- **Q: When do I reach for it?** A: When a suite has flaky tests and nobody can say which. Point it at last night's report and this morning's, and the answer falls out of the comparison.
+- **Q: What does it replace?** A: The habit of re-running a red test and trusting whatever you see. One status is an observation; two statuses are a verdict.
+- **Q: What is the gotcha?** A: Two builds can only ever *suspect* flakiness. `("passed", "failed")` and `("failed", "passed")` are the same finding, and a test that fails 1 run in 20 will look stable in both. That is why the graph runs a third confirmation pass.
+
+```mermaid
+flowchart TD
+    S([START]) --> LB["load_builds<br/>read both JSON reports"]
+    LB --> C["compare<br/>pair the two statuses"]
+    C -.->|"a flaky test exists"| CF["confirm_flaky<br/>a third run, real Chromium"]
+    C -.->|"nothing to rerun"| R["report"]
+    CF --> R
+    R --> E([END])
+
+    style LB fill:#13294B,color:#fff
+    style C fill:#13294B,color:#fff
+    style R fill:#1E8A5A,color:#fff
+    style CF fill:#FFF5E1,stroke:#D98E1F,stroke-width:2px
+```
+
+The dotted arrows are the conditional edge from lesson `03`: `confirm_flaky` is skipped entirely when the comparison turns up nothing.
+
+**Code sample - the whole classification rule:**
+
+```python
+def compare(state: State) -> dict:
+    """02 - step two: one status per test is not a verdict. Two is."""
+    b1, b2 = state["runs"]
+    stable, flaky, broken = [], [], []
+    for test in b1:
+        pair = (b1[test], b2[test])
+        if pair == ("passed", "passed"):
+            stable.append(test)
+        elif pair == ("failed", "failed"):
+            broken.append(test)          # the app is wrong
+        else:
+            flaky.append(test)           # the test is wrong
+    return {"stable": stable, "flaky": flaky, "broken": broken}
+```
+
+**Run it:**
+
+```bash
+cd chapter_18_LangGraph/recap
+venv/bin/pip install -U langgraph playwright && venv/bin/playwright install chromium
+venv/bin/python Project_FlakyTestFinder_MIN.py
+open graph.html          # the graph, rendered
+```
+
+```
+TEST                             BUILD 1  BUILD 2  VERDICT
+----------------------------------------------------------------
+test_checkout_form_validation    passed   passed   STABLE
+test_checkout_tax_total          passed   failed   FLAKY
+test_sso_login_button            failed   failed   BROKEN
+
+8 stable, 1 flaky, 1 broken
+test_checkout_tax_total passed on rerun 3 -> FLAKY, not broken
+```
+
+| | `src/Project_PW_FlakyFinder.py` | `recap/Project_FlakyTestFinder_MIN.py` |
+|:--|:--|:--|
+| Input | runs pytest itself | two JSON files already on disk |
+| Needs | Chromium, a live site | nothing (the Playwright node is a stub page) |
+| Loop | re-runs until green or capped | one confirmation pass |
+| Use it to teach | the retry loop | why one run is not a verdict |
+
+**One debugging note worth keeping:** rendering that Mermaid in a browser, `wait_for_selector("pre.mermaid svg")` returns *too early*. Mermaid inserts the `<svg>` before drawing into it, so a screenshot taken then is blank. Wait on the content instead: `wait_for_function("document.querySelectorAll('pre.mermaid .node').length >= 6")`. Same class of bug as asserting on a container that exists before its children render.
+
+---
+
+### Final Project - Flaky Test Finder (Python and TypeScript)
+
+**Concept:** `recap/Project_FlakyTestFinderFinal.py` runs a real 5-test Playwright login suite twice, compares the two reports to find the flaky test, asks **Groq** *why* it flaked, and quarantines it either automatically or after asking a human.
+
+**Why:** Everything before it either simulated the results or stopped at "this one is flaky". This closes the loop: real browser, real failure, a cause, and an action taken.
+
+**Q&A - why use this?**
+- **Q: When do I reach for it?** A: When a suite is red often enough that nobody trusts it. Run the builds, and the agent tells you which test to quarantine and what kind of problem it is.
+- **Q: What does it replace?** A: The engineer who re-runs a red test, shrugs at the green, and moves on. One status is an observation; a pair is a verdict.
+- **Q: What is the gotcha?** A: Two builds can only *suspect* flakiness. `("passed","failed")` and `("failed","passed")` are the same finding, and a test that fails 1 run in 20 looks perfectly stable in both. Treat the output as a shortlist, not proof.
+
+```mermaid
+flowchart TD
+    S([START]) --> LB["load_builds<br/>read both reports"]
+    LB --> C["compare<br/>pair the two statuses"]
+    C -.->|"nothing flaky"| R["report"]
+    C -.->|"flaky found"| T["triage_flaky<br/>Groq says WHY"]
+    T -.->|"--human"| AH["ask_human<br/>interrupt&#40;&#41; pauses the graph"]
+    T -.->|"auto"| Q["quarantine"]
+    AH --> R
+    Q --> R
+    R --> E([END])
+
+    style LB fill:#13294B,color:#fff
+    style C fill:#13294B,color:#fff
+    style T fill:#7A3FC4,color:#fff
+    style AH fill:#FFF5E1,stroke:#D98E1F,stroke-width:2px
+    style R fill:#1E8A5A,color:#fff
+```
+
+All seven lessons do real work here: **01** state, **02** `load -> compare`, **03** two conditional edges, **04** the pair-not-single rule, **05** a checkpointer, **06** `interrupt()`, **07** a Groq node with structured output.
+
+**Code sample - the LLM explains, Python still decides:**
+
+```python
+class Triage(BaseModel):                      # 07 - an enum, not prose
+    cause: Literal["timing", "test_bug", "product_bug", "environment"]
+    reason: str = Field(description="one sentence")
+
+def triage(state: State) -> dict:
+    b1, b2 = state["runs"]
+    test = state["flaky"][0]
+    t = get_llm().with_structured_output(Triage).invoke(
+        "You triage flaky UI tests. One sentence.\n"
+        f"Test: {test}\nBuild 1: {b1[test]}   Build 2: {b2[test]}\n"
+        "It asserts the product grid has 6 items after login.")
+    return {"triage": t}
+
+def route_quarantine(state: State) -> Literal["ask_human", "quarantine"]:
+    return "ask_human" if "--human" in sys.argv else "quarantine"   # Python routes
+```
+
+**Run it:**
+
+```bash
+cd chapter_18_LangGraph/recap
+venv/bin/python run_build.py 1 && venv/bin/python run_build.py 2
+venv/bin/python Project_FlakyTestFinderFinal.py              # auto-quarantine
+venv/bin/python Project_FlakyTestFinderFinal.py --human      # ask me first
+
+cd ts && npm install && npx playwright install chromium      # the TypeScript twin
+npm run build:1 && npm run build:2
+npm run finder -- --human
+```
+
+```
+TEST                    BUILD 1  BUILD 2  VERDICT
+--------------------------------------------------------
+test_valid_login        passed   passed   PASSED
+test_invalid_password   passed   passed   PASSED
+test_empty_username     passed   passed   PASSED
+test_locked_out_user    passed   passed   PASSED
+test_products_load      passed   failed   FLAKY
+
+4 passed, 1 flaky, 0 broken
+cause: timing - the test checks the product grid before the async load completes
+quarantined: test_products_load
+```
+
+**Python vs TypeScript - same graph, four API differences:**
+
+| | Python | TypeScript |
+|:--|:--|:--|
+| State | `TypedDict` | `Annotation.Root({...})` |
+| Builder | mutate a `builder` object | chained `.addNode().addEdge()` |
+| Node vs channel names | may be the same | **must differ**, or it throws |
+| Test report | `--junitxml` + `xml.etree` | `--reporter=json`, built in |
+
+That third row is the one that bites. Porting the Python graph straight across fails at build time:
+
+```
+Error: triage is already being used as a state attribute (a.k.a. a channel),
+cannot also be used as a node name.
+```
+
+Python is happy with a `triage` node writing a `triage` key; LangGraph JS refuses, so the node is `triage_flaky`.
+
+**Two honest caveats.** The flaky test is **simulated, not random**: `FLAKY_BUILD=2` drops one timeout to 50ms, because a genuinely random test turns a classroom demo into a coin toss. And `route_quarantine` reads `sys.argv` from inside a node, which is convenient but makes the graph awkward to import and test; a state key set at `invoke()` time would be cleaner.
+
+---
+
 ## Project - Job Tracker AI
 
 `Project_Job_TRACKERAI/` is a local-first job application tracker built as a Vite + React single-page app. It stores every job card in the browser with IndexedDB through the `idb` library, so there is no backend, authentication, or external database.
@@ -3324,6 +3510,8 @@ You can read it linearly (chapter 01 → 07) or jump straight to a project:
 - **"I want the answer to stream in token by token."** → `chapter_17_LangChain/src/chapters/003_Hello_Gemini_Steam.py`.
 - **"I want the whole LangChain chapter as readable notes."** → `chapter_17_LangChain/LangChain_Notes.html` — open in a browser.
 - **"I want to retry a failing test automatically and know if it is flaky."** → `chapter_18_LangGraph/src/Project_PW_FlakyFinder.py` — a LangGraph loop around real Playwright.
+- **"I want the whole thing: real tests, an LLM cause, and a quarantine decision."** → `chapter_18_LangGraph/recap/Project_FlakyTestFinderFinal.py` — all seven lessons, Python and TypeScript.
+- **"I have two build reports and I want to know which test is flaky."** → `chapter_18_LangGraph/recap/Project_FlakyTestFinder_MIN.py` — 70 lines, no LLM, no live site.
 - **"I want control flow I can read, not an agent that decides everything."** → `chapter_18_LangGraph/src/` — state, conditional edges and loops in four small scripts.
 - **"I want a Jira ticket to become a plan, a browser run and a Slack post."** → `chapter_17_LangChain/src/chapters/013_FULL_E2E_Fetch_JIRA_Local_RAG_QA_Orch.py` — six stages, two human gates.
 - **"I want a RAG that spots duplicate test cases before I write new ones."** → `chapter_17_LangChain/src/chapters/tta_rag.py` — 20 cases, fastembed, no server.
