@@ -43,6 +43,22 @@ Beautiful, printable study notes covering the entire 3.x curriculum — from LLM
 
 ---
 
+## Cheat Sheets (AI-generated, iPad-notes style)
+
+Reusable prompt assets for generating one-page handwritten cheat sheets per chapter — a 1920x1080 infographic in 8 numbered panels (what/why/blocks/how-it-works/code/step-by-step/examples/best practices) with The Testing Academy branding.
+
+| File | Purpose |
+|---|---|
+| [`_prompt-template.md`](./assets/cheatsheets/_prompt-template.md) | The reusable master prompt — swap in any topic + source code |
+| [`ch18-langgraph.brief.md`](./assets/cheatsheets/ch18-langgraph.brief.md) | Worked brief for the Chapter 18 LangGraph cheat sheet |
+| [`render.sh`](./assets/cheatsheets/render.sh) | Renders a brief to a 1920x1080 PNG (needs a Codex imagegen login) |
+
+```bash
+./assets/cheatsheets/render.sh ch18-langgraph   # produces ch18-langgraph.png
+```
+
+---
+
 ## Curriculum Map
 
 ```mermaid
@@ -336,6 +352,8 @@ mindmap
 
 ```
 .
+├── assets/cheatsheets/            Reusable cheat-sheet prompt briefs + render script
+│
 ├── chapter_01_LLM_Basics/         How transformers and attention work
 │   ├── attention_interactive.html
 │   ├── attention_is_all_you_need.html
