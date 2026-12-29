@@ -1873,7 +1873,7 @@ for number in range(10):
 
 **Q&A — why use this?**
 - **Q: Can a Python function return more than one value?** A: Yes — `return a + b, a - b, a * b` returns a tuple, unpacked at the call site into three variables.
-- **Q: Why keyword arguments?** A: They kill positional-order bugs. `display_information(role="QA", name="Pramod")` is order-independent and self-documenting at the call site.
+- **Q: Why keyword arguments?** A: They kill positional-order bugs. `display_information(role="QA", name="Rahul")` is order-independent and self-documenting at the call site.
 - **Q: What's the gotcha with default parameters?** A: They must come after non-default ones, and a *mutable* default (`def f(items=[])`) is shared across calls — use `None` and build inside. The labs stick to immutable defaults like `name="QA"`.
 
 ```mermaid
@@ -1883,7 +1883,7 @@ flowchart TD
     F --> T3["Type 3 — default param<br/>greet&#40;name='QA'&#41;"]
     F --> T4["Type 4 — param + return<br/>sum_of_two&#40;a, b&#41; -> a + b"]
     T4 --> MR["Multiple returns<br/>return a+b, a-b, a*b<br/>-> tuple unpack"]
-    T3 --> KW["Keyword args<br/>f&#40;role='QA', name='Pramod'&#41;"]
+    T3 --> KW["Keyword args<br/>f&#40;role='QA', name='Rahul'&#41;"]
 ```
 
 `ex_08_Functions/Lab066_Functions_Return_Multiple_Values.py` and `Lab067_Functions_Keyword_Arg.py`:
@@ -1899,8 +1899,8 @@ print(sum_result, diff_result, mul_result)   # 7 -1 12
 def display_information(name, role):
     print(f"Name : {name}, role is {role}")
 
-display_information(name="Pramod2", role="QA2")
-display_information(role="QA3", name="Pramod3")   # order does not matter
+display_information(name="Rahul2", role="QA2")
+display_information(role="QA3", name="Rahul3")   # order does not matter
 ```
 
 | Function type | Signature | Returns |
@@ -3600,4 +3600,4 @@ You can read it linearly (chapter 01 → 07) or jump straight to a project:
 
 ---
 
-Made by [Rahul Jaiswal](https://thetestingacademy.com/) for The Testing Academy.
+Made by **Rahul Jaiswal — Lead Consultant** for [The Testing Academy](https://thetestingacademy.com/).
