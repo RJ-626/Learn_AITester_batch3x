@@ -24,7 +24,7 @@ Beautiful, printable study notes covering the entire 3.x curriculum — from LLM
 
 | Format | File | Description |
 |---|---|---|
-| **PDF** | [`3x_AI_Tester_Blueprint_Final.pdf`](./3x_AI_Tester_Blueprint_Final.pdf) | Print-ready, professional layout with TOC, tables, and 245+ interview Q&A |
+| **PDF** | [`3x_AI_Tester_Blueprint_Final.pdf`](./3x_AI_Tester_Blueprint_Final.pdf) | Print-ready, professional layout with TOC, tables, and 350+ interview Q&A |
 | **Word** | [`3x_AI_Tester_Blueprint_Final.docx`](./3x_AI_Tester_Blueprint_Final.docx) | Editable version with green banner chapters, dotted-leader TOC, and page numbers |
 | **PDF** | [`Python_Basic_Concepts_Notes.pdf`](./Python_Basic_Concepts_Notes.pdf) | Standalone 42-page Python reference — every basic concept in one printable file |
 
@@ -38,7 +38,7 @@ Beautiful, printable study notes covering the entire 3.x curriculum — from LLM
 - Prompt strategies with examples: Zero-Shot, Few-Shot, Chain-of-Thought, Tree-of-Thought, Role-Based
 - Modern frameworks: RICE-POT, RTCFR, RISE-CEPT, APE, COSTAR
 - Trending concepts: JSON Mode, Function Calling, ReAct, Agentic AI, Multi-modal RAG, LLM-as-Judge, orchestrator-worker crews
-- 245+ interview questions and answers for beginner to senior (7–8 years) level, including trending LLM-eval, multi-agent, Python and LangGraph interview questions
+- 350+ interview questions and answers for beginner to senior (7–8 years) level, including a topic-wise 2025–2026 market-trends bank (agentic AI, MCP, RAG, DeepEval, LangChain, LangGraph, CrewAI, prompt engineering, Python, AI test automation, LLM security)
 - Clean formatting: Arial font throughout, green section headers, code blocks, note boxes
 
 ---
